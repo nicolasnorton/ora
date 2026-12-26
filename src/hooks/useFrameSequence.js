@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 /**
- * Loads an exported frame sequence into an array of decoded <img> elements so a
- * canvas can scrub through them at scroll speed.
+ * Loads an exported frame sequence into an array of pre-decoded <img> elements
+ * so a canvas can scrub through them at 60–120fps with minimal decode jank.
  *
- * Loading happens in two passes:
- *   1. a coarse keyframe pass over every Nth frame (with frame 0 pinned first),
- *      which unlocks `ready` as soon as it finishes so the hero appears and is
- *      immediately scrubbable with crisp keyframes;
- *   2. a background fill pass over the remaining frames at lower concurrency,
- *      notifying canvas subscribers via `subscribe` with zero React re-renders.
+ * Loading happens in progressive passes:
+ *   1. coarse keyframes (frame 0 pinned first, then every 4th frame) — unlocks
+ *      `ready` quickly while already providing dense, smooth scrubbing;
+ *   2. mid pass (remaining even frames -> 120 frames);
+ *   3. fill pass (remaining odd frames -> full 240 frames).
  *
- * Includes directory-level caching so switching themes (e.g. 'frames' <-> 'frames-light')
- * reuses already-decoded <img> objects with zero network delay and zero black-screen flashes.
+ * Each loaded frame calls `img.decode()` off the paint path before entering the
+ * array, and notifies canvas subscribers via `subscribe` with zero React
+ * re-renders after the coarse pass.
  */
 
 export const FPS = 24
@@ -27,9 +27,9 @@ export const CHAPTER_FRAMES = 60
 export const ATELIER_FRAMES = 120
 export const ATELIER_CHAPTER_FRAMES = 60
 
-const COARSE_STRIDE = 8
-const COARSE_POOL_SIZE = 10
-const FILL_POOL_SIZE = 6
+const COARSE_STRIDE = 4
+const COARSE_POOL_SIZE = 12
+const FILL_POOL_SIZE = 8
 
 export const frameUrl = (i, dir = 'frames') =>
   `/${dir}/frame_${String(i).padStart(4, '0')}.webp`
@@ -38,8 +38,14 @@ function loadImage(src) {
   return new Promise((resolve) => {
     const img = new Image()
     img.decoding = 'async'
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(() => resolve(img))
+      } else {
+        resolve(img)
+      }
+    }
     // resolve on error too - one missing frame must not stall the preloader
-    img.onload = () => resolve(img)
     img.onerror = () => resolve(null)
     img.src = src
   })
@@ -77,12 +83,15 @@ export function useFrameSequence({
     const frames = cacheRef.current[dir]
     framesRef.current = frames
 
-    // Build coarse pass (frame 0 always first) and remaining fill pass
+    // Build progressive passes: stride 4 -> remaining even -> remaining odd
     const coarse = []
+    const mid = []
     const fill = []
     for (let i = 0; i < total; i += 1) {
       if (!frames[i]) {
-        ;(i % COARSE_STRIDE === 0 ? coarse : fill).push(i)
+        if (i % COARSE_STRIDE === 0) coarse.push(i)
+        else if (i % 2 === 0) mid.push(i)
+        else fill.push(i)
       }
     }
 
@@ -142,7 +151,9 @@ export function useFrameSequence({
         setReady(true)
       }
 
-      // Phase 2: stream remaining fill frames silently in the background
+      // Phase 2 & 3: double density (even), then full 240 frames (odd)
+      await runPool(mid, FILL_POOL_SIZE)
+      if (cancelled) return
       await runPool(fill, FILL_POOL_SIZE)
     })()
 
@@ -155,7 +166,7 @@ export function useFrameSequence({
 }
 
 /**
- * Nearest already-decoded frame at or before `index`, so a scrub during the
+ * Nearest already-decoded frame at or around `index`, so a scrub during the
  * fill pass shows the closest coarse frame instead of going black.
  */
 export function resolveFrame(frames, index) {
@@ -169,4 +180,39 @@ export function resolveFrame(frames, index) {
     if (after) return after
   }
   return null
+}
+
+/**
+ * Resolves the nearest decoded frame at or before `index` and at or after
+ * `index` (returning their indices so callers can skip blending across hard
+ * cuts or large gaps).
+ */
+export function resolveFramePair(frames, floatIndex) {
+  if (!frames || frames.length === 0) return null
+  const max = frames.length - 1
+  const i0 = Math.max(0, Math.min(max, Math.floor(floatIndex)))
+  const i1 = Math.max(0, Math.min(max, i0 + 1))
+
+  let aIdx = -1
+  let bIdx = -1
+  for (let i = i0; i >= 0; i -= 1) {
+    if (frames[i]) {
+      aIdx = i
+      break
+    }
+  }
+  for (let i = i1; i <= max; i += 1) {
+    if (frames[i]) {
+      bIdx = i
+      break
+    }
+  }
+
+  if (aIdx === -1 && bIdx === -1) return null
+  if (aIdx === -1) return { a: frames[bIdx], b: null, aIdx: bIdx, bIdx: bIdx, t: 0 }
+  if (bIdx === -1 || bIdx === aIdx) return { a: frames[aIdx], b: null, aIdx, bIdx: aIdx, t: 0 }
+
+  const span = bIdx - aIdx
+  const t = Math.max(0, Math.min(1, (floatIndex - aIdx) / span))
+  return { a: frames[aIdx], b: frames[bIdx], aIdx, bIdx, t }
 }

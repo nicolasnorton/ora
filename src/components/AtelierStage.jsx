@@ -3,7 +3,7 @@ import {
   ATELIER_FRAMES,
   ATELIER_CHAPTER_FRAMES,
   useFrameSequence,
-  resolveFrame,
+  resolveFramePair,
 } from '../hooks/useFrameSequence'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { ArrowLong } from './icons.jsx'
@@ -71,10 +71,14 @@ export default function AtelierStage({ theme = 'dark' }) {
 
     const ctx = canvas.getContext('2d', { alpha: false })
     let raf = 0
-    let lastFrame = -1
-    let lastProgress = -1
-    let lastImg = null
+    let lastTs = 0
+    let targetP = 0
+    let currentP = 0
+    let initialized = false
+    let lastKey = ''
     let needsRedraw = true
+
+    const isHardCut = (aIdx, bIdx) => aIdx <= 59 && bIdx >= 60
 
     const sizeCanvas = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -87,10 +91,7 @@ export default function AtelierStage({ theme = 'dark' }) {
       }
     }
 
-    const draw = (index) => {
-      const img = resolveFrame(framesRef.current, index)
-      if (!img) return false
-      if (img === lastImg && !needsRedraw && index === lastFrame) return true
+    const drawCover = (img, alpha) => {
       const cw = canvas.width
       const ch = canvas.height
       const isMobile = cw / ch < 1.1
@@ -99,37 +100,71 @@ export default function AtelierStage({ theme = 'dark' }) {
       const scale = Math.max(cw / img.width, ch / img.height)
       const w = img.width * scale
       const h = img.height * scale
-      ctx.fillStyle = theme === 'light' ? '#f6f5f1' : '#06070a'
-      ctx.fillRect(0, 0, cw, ch)
+      ctx.globalAlpha = alpha
       ctx.drawImage(img, (cw - w) * focusX, (ch - h) * focusY, w, h)
-      lastImg = img
+    }
+
+    const draw = (floatIndex, settled) => {
+      const pair = resolveFramePair(framesRef.current, floatIndex)
+      if (!pair) return false
+      const { a, b, aIdx, bIdx, t } = pair
+      const canBlend =
+        !reduced &&
+        !settled &&
+        b &&
+        b !== a &&
+        bIdx - aIdx <= 2 &&
+        !isHardCut(aIdx, bIdx) &&
+        t > 0.02 &&
+        t < 0.98
+
+      const key = `${aIdx}:${canBlend ? `${bIdx}:${t.toFixed(2)}` : '0'}`
+      if (key === lastKey && !needsRedraw) return true
+
+      ctx.globalAlpha = 1
+      ctx.fillStyle = theme === 'light' ? '#f6f5f1' : '#06070a'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+      if (canBlend) {
+        drawCover(a, 1)
+        drawCover(b, t)
+        ctx.globalAlpha = 1
+      } else {
+        drawCover(t >= 0.5 && b ? b : a, 1)
+      }
+      lastKey = key
       return true
     }
 
-    const render = () => {
-      raf = 0
-
+    const readTarget = () => {
       const travel = stage.offsetHeight - window.innerHeight
       const scrolled = clamp(-stage.getBoundingClientRect().top, 0, travel)
-      const p = travel > 0 ? scrolled / travel : 0
+      return travel > 0 ? scrolled / travel : 0
+    }
 
-      const frame = Math.min(
-        ATELIER_FRAMES - 1,
-        Math.round(p * (ATELIER_FRAMES - 1)),
-      )
-      const resolved = resolveFrame(framesRef.current, frame)
-      if (frame !== lastFrame || needsRedraw || (resolved && resolved !== lastImg)) {
-        const drew = draw(frame)
-        if (drew) {
-          lastFrame = frame
-          needsRedraw = false
-        }
+    const render = (ts) => {
+      raf = 0
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 1 / 60
+      lastTs = ts
+
+      targetP = readTarget()
+      if (!initialized || reduced) {
+        currentP = targetP
+        initialized = true
+      } else {
+        const alpha = 1 - Math.exp(-12 * dt)
+        currentP += (targetP - currentP) * alpha
       }
 
-      if (p === lastProgress) return
-      lastProgress = p
+      const diff = Math.abs(targetP - currentP)
+      const settled = diff < 0.00025
+      if (settled) currentP = targetP
 
-      const scaled = p * CHAPTERS
+      const floatFrame = currentP * (ATELIER_FRAMES - 1)
+      const drew = draw(floatFrame, settled)
+      if (drew) needsRedraw = false
+
+      const scaled = currentP * CHAPTERS
       chapterRefs.current.forEach((el, i) => {
         if (!el) return
         const lp = clamp(scaled - i, 0, 1)
@@ -145,7 +180,13 @@ export default function AtelierStage({ theme = 'dark' }) {
       })
 
       if (barRef.current) {
-        barRef.current.style.transform = 'scaleX(' + p.toFixed(4) + ')'
+        barRef.current.style.transform = 'scaleX(' + currentP.toFixed(4) + ')'
+      }
+
+      if (!settled) {
+        raf = requestAnimationFrame(render)
+      } else {
+        lastTs = 0
       }
     }
 
@@ -153,14 +194,19 @@ export default function AtelierStage({ theme = 'dark' }) {
       if (!raf) raf = requestAnimationFrame(render)
     }
 
-    const onResize = () => {
-      sizeCanvas()
+    const onFrameLoaded = () => {
       needsRedraw = true
-      lastProgress = -1
       schedule()
     }
 
-    const unsub = subscribe ? subscribe(schedule) : null
+    const onResize = () => {
+      sizeCanvas()
+      needsRedraw = true
+      lastKey = ''
+      schedule()
+    }
+
+    const unsub = subscribe ? subscribe(onFrameLoaded) : null
 
     sizeCanvas()
     window.addEventListener('scroll', schedule, { passive: true })

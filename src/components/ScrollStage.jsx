@@ -3,7 +3,7 @@ import {
   TOTAL_FRAMES,
   CHAPTER_FRAMES,
   FPS,
-  resolveFrame,
+  resolveFramePair,
 } from '../hooks/useFrameSequence'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import {
@@ -65,11 +65,16 @@ export default function ScrollStage({ framesRef, subscribe, started, theme = 'da
 
     const ctx = canvas.getContext('2d', { alpha: false })
     let raf = 0
-    let lastFrame = -1
+    let lastTs = 0
+    let targetP = 0
+    let currentP = 0
+    let initialized = false
     let lastChapter = -1
-    let lastProgress = -1
-    let lastImg = null
+    let lastKey = ''
     let needsRedraw = true
+
+    // Hard chapter transition cut (never crossfade across frame 179 -> 180)
+    const isHardCut = (aIdx, bIdx) => aIdx <= 179 && bIdx >= 180
 
     /* --- canvas sizing ---------------------------------------------------- */
     const sizeCanvas = () => {
@@ -83,54 +88,85 @@ export default function ScrollStage({ framesRef, subscribe, started, theme = 'da
       }
     }
 
-    /* --- cover-fit draw --------------------------------------------------- */
-    const draw = (index) => {
-      const img = resolveFrame(framesRef.current, index)
-      if (!img) return false
-      if (img === lastImg && !needsRedraw && index === lastFrame) return true
+    const drawCover = (img, alpha) => {
       const cw = canvas.width
       const ch = canvas.height
-      // On narrow/portrait viewports bias horizontal crop toward bike (focusX 0.6)
-      // and bias vertical position slightly higher (focusY 0.38) so LED headlamp and tank stay visible above mobile text card
       const isMobile = cw / ch < 1.1
       const focusX = isMobile ? 0.62 : 0.5
       const focusY = isMobile ? 0.35 : 0.5
       const scale = Math.max(cw / img.width, ch / img.height)
       const w = img.width * scale
       const h = img.height * scale
-      ctx.fillStyle = theme === 'light' ? '#f6f5f1' : '#06070a'
-      ctx.fillRect(0, 0, cw, ch)
+      ctx.globalAlpha = alpha
       ctx.drawImage(img, (cw - w) * focusX, (ch - h) * focusY, w, h)
-      lastImg = img
+    }
+
+    /* --- cover-fit draw with smooth sub-frame blending -------------------- */
+    const draw = (floatIndex, settled) => {
+      const pair = resolveFramePair(framesRef.current, floatIndex)
+      if (!pair) return false
+      const { a, b, aIdx, bIdx, t } = pair
+      const canBlend =
+        !reduced &&
+        !settled &&
+        b &&
+        b !== a &&
+        bIdx - aIdx <= 2 &&
+        !isHardCut(aIdx, bIdx) &&
+        t > 0.02 &&
+        t < 0.98
+
+      const key = `${aIdx}:${canBlend ? `${bIdx}:${t.toFixed(2)}` : '0'}`
+      if (key === lastKey && !needsRedraw) return true
+
+      ctx.globalAlpha = 1
+      ctx.fillStyle = theme === 'light' ? '#f6f5f1' : '#06070a'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+      if (canBlend) {
+        drawCover(a, 1)
+        drawCover(b, t)
+        ctx.globalAlpha = 1
+      } else {
+        drawCover(t >= 0.5 && b ? b : a, 1)
+      }
+      lastKey = key
       return true
     }
 
-    /* --- event-driven scroll loop ----------------------------------------- */
-    const render = () => {
-      raf = 0
-
+    /* --- compute target scroll progress ----------------------------------- */
+    const readTarget = () => {
       const travel = stage.offsetHeight - window.innerHeight
       const scrolled = clamp(-stage.getBoundingClientRect().top, 0, travel)
-      const p = travel > 0 ? scrolled / travel : 0
+      return travel > 0 ? scrolled / travel : 0
+    }
 
-      const frame = Math.min(
-        TOTAL_FRAMES - 1,
-        Math.round(p * (TOTAL_FRAMES - 1)),
-      )
-      const resolved = resolveFrame(framesRef.current, frame)
-      if (frame !== lastFrame || needsRedraw || (resolved && resolved !== lastImg)) {
-        const drew = draw(frame)
-        if (drew) {
-          lastFrame = frame
-          needsRedraw = false
-        }
+    /* --- critically-damped lerp loop (stops completely when settled) ------- */
+    const render = (ts) => {
+      raf = 0
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 1 / 60
+      lastTs = ts
+
+      targetP = readTarget()
+      if (!initialized || reduced) {
+        currentP = targetP
+        initialized = true
+      } else {
+        const alpha = 1 - Math.exp(-12 * dt)
+        currentP += (targetP - currentP) * alpha
       }
 
-      if (p === lastProgress) return
-      lastProgress = p
+      const diff = Math.abs(targetP - currentP)
+      const settled = diff < 0.00025
+      if (settled) currentP = targetP
+
+      const floatFrame = currentP * (TOTAL_FRAMES - 1)
+      const frame = Math.min(TOTAL_FRAMES - 1, Math.round(floatFrame))
+      const drew = draw(floatFrame, settled)
+      if (drew) needsRedraw = false
 
       // chapter visibility
-      const scaled = p * CHAPTERS
+      const scaled = currentP * CHAPTERS
       const active = Math.min(CHAPTERS - 1, Math.floor(scaled))
 
       chapterRefs.current.forEach((el, i) => {
@@ -169,10 +205,10 @@ export default function ScrollStage({ framesRef, subscribe, started, theme = 'da
 
       /* HUD */
       if (progressBarRef.current) {
-        progressBarRef.current.style.transform = 'scaleX(' + p.toFixed(4) + ')'
+        progressBarRef.current.style.transform = 'scaleX(' + currentP.toFixed(4) + ')'
       }
       if (railFillRef.current) {
-        railFillRef.current.style.transform = 'scaleX(' + p.toFixed(4) + ')'
+        railFillRef.current.style.transform = 'scaleX(' + currentP.toFixed(4) + ')'
       }
       if (active !== lastChapter) {
         lastChapter = active
@@ -182,10 +218,16 @@ export default function ScrollStage({ framesRef, subscribe, started, theme = 'da
         stage.dataset.chapter = String(active + 1)
       }
       if (timecodeRef.current) {
-        timecodeRef.current.textContent = timecode(p * CLIP_SECONDS)
+        timecodeRef.current.textContent = timecode(currentP * CLIP_SECONDS)
       }
       if (frameReadoutRef.current) {
         frameReadoutRef.current.textContent = String(frame + 1).padStart(3, '0')
+      }
+
+      if (!settled) {
+        raf = requestAnimationFrame(render)
+      } else {
+        lastTs = 0
       }
     }
 
@@ -193,14 +235,19 @@ export default function ScrollStage({ framesRef, subscribe, started, theme = 'da
       if (!raf) raf = requestAnimationFrame(render)
     }
 
-    const onResize = () => {
-      sizeCanvas()
+    const onFrameLoaded = () => {
       needsRedraw = true
-      lastProgress = -1
       schedule()
     }
 
-    const unsub = subscribe ? subscribe(schedule) : null
+    const onResize = () => {
+      sizeCanvas()
+      needsRedraw = true
+      lastKey = ''
+      schedule()
+    }
+
+    const unsub = subscribe ? subscribe(onFrameLoaded) : null
 
     sizeCanvas()
     window.addEventListener('scroll', schedule, { passive: true })
