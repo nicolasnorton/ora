@@ -1,0 +1,358 @@
+/* Hero Hunk 160R 4V — Configurador & Gama Oficial */
+
+.collection {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-start-start-radius: clamp(2rem, 10vw, 11rem);
+  overflow: hidden;
+}
+
+.collection__media {
+  position: relative;
+  min-height: clamp(28rem, 68vh, 48rem);
+  background: #090c12;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+  user-select: none;
+}
+
+.collection__stage-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.collection__stage-wrap:active {
+  cursor: grabbing;
+}
+
+.collection__viewer-360,
+.collection__viewer-still {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 32rem;
+}
+
+.collection__bike-img {
+  width: 100%;
+  max-height: clamp(18rem, 42vh, 26rem);
+  object-fit: contain;
+  filter: drop-shadow(0 20px 32px rgba(0, 0, 0, 0.85));
+  pointer-events: none;
+}
+
+.collection__drag-hint {
+  margin-top: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 1rem;
+  background: rgba(244, 242, 238, 0.08);
+  border: 1px solid rgba(244, 242, 238, 0.12);
+  border-radius: 999px;
+  font-size: calc(0.75rem * var(--ui-scale));
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ivory-80);
+}
+
+.collection__drag-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--lume);
+  animation: pulse-spin 3s ease-in-out infinite;
+}
+
+@keyframes pulse-spin {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(180deg); }
+}
+
+.collection__color-pill {
+  margin-top: 1.5rem;
+  display: inline-block;
+  padding: 0.4rem 1rem;
+  background: rgba(229, 30, 37, 0.18);
+  border: 1px solid rgba(229, 30, 37, 0.35);
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.collection__controls {
+  position: absolute;
+  bottom: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  z-index: 10;
+}
+
+.config-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.95rem;
+  background: rgba(14, 18, 25, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(244, 242, 238, 0.15);
+  border-radius: 3px;
+  font-size: calc(0.75rem * var(--ui-scale));
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ivory-80);
+  cursor: pointer;
+  transition: border-color 0.22s var(--ease), color 0.22s var(--ease), background-color 0.22s var(--ease);
+}
+
+.config-btn:hover {
+  border-color: var(--ivory-55);
+  color: #ffffff;
+}
+
+.config-btn.is-active {
+  background: var(--lume);
+  border-color: var(--lume);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(229, 30, 37, 0.4);
+}
+
+.config-btn__icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.config-btn__dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+
+.config-btn__dot--neon {
+  background: #b4f500;
+}
+
+.config-btn__dot--rojo {
+  background: #e51e25;
+}
+
+/* Curve into the paper body */
+.collection__media::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  right: -1px;
+  width: 18%;
+  background: var(--paper);
+  border-radius: 100% 0 0 100% / 50% 0 0 50%;
+  pointer-events: none;
+}
+
+.collection__body {
+  display: flex;
+  align-items: center;
+  padding: clamp(3rem, 8vh, 6rem) var(--gutter) clamp(3rem, 8vh, 6rem)
+    clamp(1.5rem, 3vw, 3rem);
+}
+
+.collection__inner {
+  width: min(100%, 38rem);
+}
+
+.collection__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(clamp(2rem, 3.4vw, 3rem) * var(--scale));
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  margin-top: 0.35rem;
+}
+
+.collection__note {
+  margin: 1.75rem 0 0;
+  padding-left: 1.25rem;
+  border-left: 2px solid var(--lume);
+}
+
+.collection__note p {
+  font-family: var(--font-sans);
+  font-size: calc(clamp(1rem, 1.15vw, 1.15rem) * var(--ui-scale));
+  line-height: 1.7;
+  color: var(--paper-ink);
+}
+
+.collection__cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(0.75rem, 1.5vw, 1.25rem);
+  margin-top: clamp(1.75rem, 3.5vh, 2.5rem);
+}
+
+.collection__cards figure {
+  margin: 0;
+}
+
+.collection__cards img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--ground);
+  border-radius: 4px;
+  transition: transform 0.9s var(--ease);
+}
+
+.collection__cards figure:hover img {
+  transform: translateY(-4px);
+}
+
+.collection__cards figcaption {
+  margin-top: 0.75rem;
+  font-size: calc(0.75rem * var(--ui-scale));
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--paper-ink);
+  font-weight: 600;
+}
+
+/* Official Documents & Video Links */
+.collection__docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(18, 21, 27, 0.12);
+}
+
+.doc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.1rem;
+  background: rgba(18, 21, 27, 0.05);
+  border: 1px solid rgba(18, 21, 27, 0.15);
+  border-radius: 2px;
+  font-size: calc(0.78125rem * var(--ui-scale));
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--paper-ink);
+  font-weight: 600;
+  transition: border-color 0.22s var(--ease), color 0.22s var(--ease), background-color 0.22s var(--ease);
+}
+
+.doc-link:hover {
+  background: var(--paper-ink);
+  color: var(--paper);
+}
+
+.doc-link--video {
+  background: var(--lume);
+  border-color: var(--lume);
+  color: #ffffff;
+}
+
+.doc-link--video:hover {
+  background: #ba141b;
+  border-color: #ba141b;
+  color: #ffffff;
+}
+
+.doc-link__icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.collection__action-row {
+  margin-top: 2rem;
+}
+
+.collection__cta {
+  min-width: min(100%, 22rem);
+}
+
+@media (max-width: 960px) {
+  .collection {
+    grid-template-columns: 1fr;
+    border-start-start-radius: clamp(1.5rem, 8vw, 4rem);
+    border-start-end-radius: clamp(1.5rem, 8vw, 4rem);
+  }
+
+  .collection__media {
+    min-height: clamp(22rem, 50vh, 32rem);
+  }
+
+  .collection__media::after {
+    top: auto;
+    left: -1px;
+    right: -1px;
+    bottom: -1px;
+    width: auto;
+    height: 16%;
+    border-radius: 0 0 100% 100% / 0 0 50% 50%;
+  }
+
+  .collection__body {
+    padding: clamp(2rem, 5vh, 3rem) var(--gutter) clamp(3rem, 7vh, 4.5rem);
+  }
+
+  .collection__inner {
+    width: 100%;
+  }
+}
+
+/* ===========================================================================
+   Light Mode ("Studio White") New Collection Overrides
+   ======================================================================== */
+[data-theme="light"] .collection__media {
+  background: #edece6;
+}
+
+[data-theme="light"] .collection__drag-hint {
+  background: rgba(17, 20, 27, 0.05);
+  border-color: rgba(17, 20, 27, 0.1);
+  color: var(--ivory-80);
+}
+
+[data-theme="light"] .config-btn {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(17, 20, 27, 0.14);
+  color: var(--ivory-80);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .config-btn:hover {
+  border-color: var(--ivory);
+  color: #11141b;
+}
+
+[data-theme="light"] .config-btn.is-active {
+  background: var(--lume);
+  border-color: var(--lume);
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(229, 30, 37, 0.35);
+}
+

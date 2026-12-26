@@ -1,0 +1,381 @@
+/* ===========================================================================
+   The atelier stage - second frame sequence, two chapters.
+
+   This clip is warm (sampled ground rgb 4,4,4, brass highlight rgb 74,62,49)
+   where the hero clip is blue, so the scrims and the ivory are re-mixed warm
+   here rather than reusing the hero stage's cool ones.
+
+   Reference band (886x378): type starts at 4.7% from the left, four short
+   lines at ~1.17 line-height, and a ghost button noticeably narrower than the
+   hero's.
+   ======================================================================== */
+
+.atelier {
+  position: relative;
+  /* obsidian ground #06070a */
+  --warm: #06070a;
+  --warm-ivory: #ffffff;
+  --warm-ivory-70: #f3f4f6;
+  --warm-ivory-40: #cbd5e1;
+  --warm-ivory-14: rgba(255, 255, 255, 0.16);
+  background: var(--warm);
+}
+
+.atelier__pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.atelier__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--warm);
+}
+
+.a-chapter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding-inline: var(--gutter);
+  opacity: 0;
+  will-change: opacity, transform;
+  color: var(--warm-ivory);
+  z-index: 2;
+}
+
+.a-chapter::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.a-chapter__inner {
+  position: relative;
+  width: 100%;
+  max-width: var(--maxw);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Ultra-luxury glass telemetry card */
+.a-chapter__scrim-box,
+.atelier__telemetry-card {
+  max-width: clamp(34rem, 44vw, 42rem);
+  background: var(--scrim-box-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--scrim-box-border);
+  border-radius: 8px;
+  padding: clamp(1.5rem, 3vh, 2.25rem);
+  box-shadow: var(--card-shadow);
+  transition: background-color 0.4s var(--ease), border-color 0.4s var(--ease);
+}
+
+.atelier__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  /* deliberate streetfighter statement: angular, technical, punchy */
+  font-size: clamp(1.85rem, min(3.4vw, 5vh), 2.85rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  color: var(--warm-ivory);
+  text-wrap: balance;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+.atelier__title span {
+  display: block;
+  color: inherit;
+}
+
+.atelier__title--sm {
+  font-size: calc(clamp(1.45rem, 3.2vw, 2.75rem) * var(--scale));
+  margin-block: 0.85rem 1.5rem;
+  text-wrap: balance;
+}
+
+/* the shared ghost button is hero-sized - the reference's is much narrower */
+.atelier__cta {
+  min-width: min(100%, calc(19rem * var(--ui-scale)));
+  margin-top: clamp(1.75rem, 3.5vw, 2.75rem);
+  padding-block: calc(1.15rem * var(--ui-scale));
+  --btn-line: var(--warm-ivory-40);
+  color: var(--warm-ivory);
+}
+
+.atelier__cta::before {
+  background: var(--warm-ivory);
+}
+
+.atelier__cta:hover {
+  border-color: var(--warm-ivory);
+  color: var(--warm);
+}
+
+/* ------------------------------------------------------------ 01 creed ---- */
+.a-chapter--creed::before {
+  background:
+    linear-gradient(
+      98deg,
+      rgba(5, 6, 9, 0.95) 0%,
+      rgba(5, 6, 9, 0.8) 26%,
+      rgba(5, 6, 9, 0.35) 52%,
+      rgba(5, 6, 9, 0) 76%
+    ),
+    linear-gradient(to top, rgba(5, 6, 9, 0.6) 0%, rgba(5, 6, 9, 0) 24%);
+}
+
+.a-chapter--creed {
+  align-items: center;
+}
+
+/* ------------------------------------------------------------ 02 bench ---- */
+.a-chapter--bench::before {
+  background:
+    linear-gradient(
+      98deg,
+      rgba(5, 6, 9, 0.94) 0%,
+      rgba(5, 6, 9, 0.72) 30%,
+      rgba(5, 6, 9, 0.2) 60%,
+      rgba(5, 6, 9, 0) 82%
+    ),
+    linear-gradient(to top, rgba(5, 6, 9, 0.88) 0%, rgba(5, 6, 9, 0) 46%);
+}
+
+.a-chapter--bench {
+  align-items: center;
+}
+
+.a-chapter--bench .a-chapter__inner {
+  padding-bottom: 0;
+}
+
+.bench-list {
+  width: min(100%, 27rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--warm-ivory-14);
+}
+
+.bench-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 1.15rem;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid rgba(243, 236, 226, 0.08);
+}
+
+.bench-list__no {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(0.75rem * var(--ui-scale));
+  color: var(--warm-ivory-40);
+}
+
+.bench-list__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.bench-list__text strong {
+  font-weight: 400;
+  font-size: calc(0.9375rem * var(--ui-scale));
+  letter-spacing: 0.04em;
+  color: var(--warm-ivory);
+}
+
+.bench-list__text small {
+  font-size: calc(0.6875rem * var(--ui-scale));
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--warm-ivory-40);
+}
+
+/* --- progress ------------------------------------------------------------- */
+
+.atelier__progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: rgba(243, 236, 226, 0.1);
+  z-index: 5;
+}
+
+.atelier__progress span {
+  display: block;
+  height: 100%;
+  background: var(--lume);
+  box-shadow: 0 0 8px rgba(229, 30, 37, 0.7);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* --- responsive ----------------------------------------------------------- */
+
+@media (max-width: 860px) {
+  .atelier__title {
+    /* four short lines fit a phone, but not at a nowrap 3.9vw */
+    text-wrap: wrap;
+    font-size: calc(clamp(1.5rem, 6.8vw, 2.6rem) * var(--scale));
+  }
+
+  .a-chapter--creed,
+  .a-chapter--bench {
+    align-items: flex-end;
+  }
+
+  .a-chapter--creed .a-chapter__inner,
+  .a-chapter--bench .a-chapter__inner {
+    padding-bottom: 16vh;
+    max-width: 100%;
+  }
+
+  .a-chapter__scrim-box,
+  .atelier__telemetry-card {
+    max-width: 100%;
+    background: var(--scrim-box-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--scrim-box-border);
+    padding: 1.25rem 1.25rem 1.5rem;
+    border-radius: 8px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .a-chapter--creed::before,
+  .a-chapter--bench::before {
+    background: linear-gradient(
+      to top,
+      rgba(5, 6, 9, 0.96) 0%,
+      rgba(5, 6, 9, 0.82) 38%,
+      rgba(5, 6, 9, 0.25) 68%,
+      rgba(5, 6, 9, 0) 90%
+    );
+  }
+
+  .atelier__cta {
+    min-width: 100%;
+  }
+
+  .a-chapter--bench .a-chapter__inner {
+    padding-bottom: 12vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a-chapter {
+    transform: none !important;
+  }
+}
+
+/* ===========================================================================
+   Light Mode ("Studio White") Atelier Overrides
+   ======================================================================== */
+[data-theme="light"] .atelier {
+  --warm: #f6f5f1;
+  --warm-ivory: #090a0f;
+  --warm-ivory-70: #11141c;
+  --warm-ivory-40: #374151;
+  --warm-ivory-14: rgba(9, 10, 15, 0.16);
+  background: #f6f5f1;
+}
+
+[data-theme="light"] .atelier__canvas {
+  background: #f6f5f1;
+}
+
+[data-theme="light"] .a-chapter {
+  color: #090a0f;
+}
+
+[data-theme="light"] .atelier__title {
+  color: #090a0f;
+}
+
+[data-theme="light"] .atelier__title span {
+  color: #090a0f;
+}
+
+[data-theme="light"] .a-chapter__scrim-box,
+[data-theme="light"] .atelier__telemetry-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(9, 10, 15, 0.14);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .bench-list {
+  border-top-color: rgba(9, 10, 15, 0.14);
+}
+
+[data-theme="light"] .bench-list li {
+  border-bottom-color: rgba(9, 10, 15, 0.10);
+}
+
+[data-theme="light"] .bench-list__no {
+  color: #c7141b;
+  font-weight: 700;
+}
+
+[data-theme="light"] .bench-list__text strong {
+  color: #090a0f;
+  font-weight: 600;
+}
+
+[data-theme="light"] .bench-list__text small {
+  color: #374151;
+  font-weight: 500;
+}
+
+[data-theme="light"] .atelier__cta {
+  --btn-line: rgba(9, 10, 15, 0.32);
+  color: #090a0f;
+  border-color: rgba(9, 10, 15, 0.32);
+}
+
+[data-theme="light"] .atelier__cta::before {
+  background: #090a0f;
+}
+
+[data-theme="light"] .atelier__cta:hover {
+  border-color: #090a0f;
+  color: #ffffff;
+}
+
+[data-theme="light"] .a-chapter--creed::before {
+  background:
+    linear-gradient(
+      98deg,
+      rgba(246, 245, 241, 0.94) 0%,
+      rgba(246, 245, 241, 0.78) 28%,
+      rgba(246, 245, 241, 0.25) 54%,
+      rgba(246, 245, 241, 0) 76%
+    ),
+    linear-gradient(to top, rgba(246, 245, 241, 0.6) 0%, rgba(246, 245, 241, 0) 24%);
+}
+
+[data-theme="light"] .a-chapter--bench::before {
+  background:
+    linear-gradient(
+      98deg,
+      rgba(246, 245, 241, 0.95) 0%,
+      rgba(246, 245, 241, 0.75) 30%,
+      rgba(246, 245, 241, 0.2) 60%,
+      rgba(246, 245, 241, 0) 82%
+    ),
+    linear-gradient(to top, rgba(246, 245, 241, 0.88) 0%, rgba(246, 245, 241, 0) 46%);
+}
+

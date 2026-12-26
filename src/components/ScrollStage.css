@@ -1,0 +1,932 @@
+/* ===========================================================================
+   The pinned frame-sequence stage.
+
+   Geometry taken off the reference screenshot (994px wide render standing in
+   for a 1440 viewport, scale 1.449):
+     headline cap height 52px -> 75px actual -> ~107px type -> 7.4vw
+     two baselines 72px apart -> 104px -> line-height 0.97
+     CTA box 307x55 -> 445x80
+     slide counter baseline at 91.9% of the viewport height
+   ======================================================================== */
+
+.stage {
+  position: relative;
+  background: var(--ground);
+}
+
+.stage__pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.stage__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* sampled darkest pixel of the footage: no white flash before frame one */
+  background: var(--ground);
+}
+
+/* overall progress through the 10s clip */
+.stage__progress {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  background: var(--ivory-08);
+  z-index: 6;
+}
+
+.stage__progress span {
+  display: block;
+  height: 100%;
+  background: var(--ivory-55);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* --- chapters ------------------------------------------------------------- */
+
+.chapter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding-inline: var(--gutter);
+  padding-top: clamp(4.5rem, 8vh, 6.5rem);
+  padding-bottom: clamp(7rem, 15vh, 10.5rem);
+  opacity: 0;
+  will-change: opacity, transform;
+  z-index: 2;
+}
+
+/* each chapter gets its own scrim, tuned to where the watch sits in that
+   2.5s stretch of footage - a shared gradient would either wash out the
+   product or leave the type unreadable */
+.chapter::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.chapter__inner {
+  position: relative;
+  width: 100%;
+  max-width: var(--maxw);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.chapter__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.85rem, min(3.2vw, 4.8vh), 2.85rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  margin-block: clamp(0.5rem, 1.2vh, 0.85rem) clamp(0.75rem, 1.5vh, 1.1rem);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.chapter__title span {
+  display: block;
+}
+
+.chapter__body {
+  max-width: 40ch;
+  font-size: calc(clamp(1.0625rem, 1.2vw, 1.1875rem) * var(--ui-scale));
+  line-height: 1.68;
+  color: var(--ivory);
+}
+
+/* Subtle ultra-smooth glass backdrop protecting typography over 3D motorcycle */
+.chapter__scrim-box {
+  width: 100%;
+  max-width: clamp(34rem, 44vw, 42rem);
+  background: var(--scrim-box-bg);
+  border: 1px solid var(--scrim-box-border);
+  padding: clamp(1.1rem, 2.2vh, 1.85rem) clamp(1.35rem, 2.4vw, 2.25rem);
+  border-radius: 12px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--card-shadow);
+  transition: background-color 0.4s var(--ease), border-color 0.4s var(--ease), box-shadow 0.4s var(--ease);
+}
+
+.chapter__scrim-box--right {
+  margin-left: auto;
+  max-width: clamp(34rem, 44vw, 42rem);
+  background: var(--scrim-box-bg);
+  border: 1px solid var(--scrim-box-border);
+  padding: clamp(1.1rem, 2.2vh, 1.85rem) clamp(1.35rem, 2.4vw, 2.25rem);
+  border-radius: 12px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--card-shadow);
+  transition: background-color 0.4s var(--ease), border-color 0.4s var(--ease), box-shadow 0.4s var(--ease);
+}
+
+.chapter__scrim-box--motor {
+  max-width: 42rem;
+}
+
+/* ---------------------------------------------------------------- 01 hero -- */
+/* Motorcycle sits right of centre for the first 2.5s; left column has protected contrast. */
+.chapter--hero::before {
+  background:
+    linear-gradient(
+      100deg,
+      rgba(6, 7, 10, 0.96) 0%,
+      rgba(6, 7, 10, 0.85) 34%,
+      rgba(6, 7, 10, 0.35) 62%,
+      rgba(6, 7, 10, 0) 84%
+    ),
+    linear-gradient(to top, rgba(6, 7, 10, 0.65) 0%, rgba(6, 7, 10, 0) 26%);
+}
+
+.chapter--hero {
+  align-items: center;
+}
+
+.chapter--hero .chapter__inner {
+  padding-top: 4vh;
+  align-items: flex-start;
+  max-width: min(var(--maxw), 100%);
+}
+
+/* --- eyebrow: rule, glyph, label ----------------------------------------- */
+
+.hero__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  font-size: calc(0.625rem * var(--ui-scale));
+  font-weight: 500;
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+  color: var(--ivory-80);
+}
+
+.hero__eyebrow-rule {
+  width: clamp(1.5rem, 3vw, 2.75rem);
+  height: 1px;
+  background: var(--ivory-38);
+}
+
+.hero__eyebrow-glyph {
+  width: calc(0.9375rem * var(--ui-scale));
+  height: calc(0.9375rem * var(--ui-scale));
+  color: var(--ivory-55);
+}
+
+/* --- display ------------------------------------------------------------- */
+
+.hero__title {
+  margin-top: clamp(0.5rem, 1.5vh, 1.25rem);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.25rem, min(4.2vw, 6.2vh), 3.85rem);
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.hero__title span {
+  display: block;
+}
+
+.hero__lede {
+  margin-top: clamp(0.75rem, 1.8vh, 1.25rem);
+  max-width: 42ch;
+  font-size: calc(clamp(1rem, 1.15vw, 1.15rem) * var(--ui-scale));
+  line-height: 1.65;
+  color: var(--ivory-80);
+}
+
+/* --- spec rows ----------------------------------------------------------- */
+
+.hero__features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.75rem, 1.5vw, 1.5rem);
+  width: 100%;
+  max-width: 38rem;
+  margin: clamp(1rem, 2vh, 1.5rem) 0 0;
+  padding: clamp(0.85rem, 1.6vh, 1.25rem) 0 0;
+  border-top: 1px solid var(--ivory-14);
+  list-style: none;
+}
+
+.hero__features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.hero__feature-icon {
+  width: calc(1.35rem * var(--ui-scale));
+  height: calc(1.35rem * var(--ui-scale));
+  flex: none;
+  margin-top: 0.1rem;
+  color: var(--lume);
+}
+
+.hero__features h2 {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: calc(0.78125rem * var(--ui-scale));
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ivory);
+}
+
+.hero__features p {
+  margin-top: 0.3rem;
+  font-size: calc(0.875rem * var(--ui-scale));
+  line-height: 1.55;
+  color: var(--ivory-55);
+}
+
+/* --- actions ------------------------------------------------------------- */
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(0.85rem, 1.8vw, 1.75rem);
+  margin-top: clamp(1.1rem, 2.2vh, 1.75rem);
+}
+
+.hero__cta {
+  min-width: min(100%, calc(20rem * var(--ui-scale)));
+}
+
+.hero__film {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: calc(0.75rem * var(--ui-scale));
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ivory-55);
+  transition: color 0.4s var(--ease);
+}
+
+.hero__film:hover {
+  color: var(--ivory);
+}
+
+.hero__film-icon {
+  width: calc(1.5rem * var(--ui-scale));
+  height: calc(1.5rem * var(--ui-scale));
+  transition: transform 0.4s var(--ease);
+}
+
+.hero__film:hover .hero__film-icon {
+  transform: scale(1.1);
+}
+
+/* --- scroll cue, bottom-right -------------------------------------------- */
+
+.hero__cue {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 8.1vh;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: calc(0.625rem * var(--ui-scale));
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--ivory-38);
+}
+
+.hero__cue i {
+  display: block;
+  width: 3.5rem;
+  height: 1px;
+  background: linear-gradient(to right, var(--ivory-38), transparent);
+  position: relative;
+  overflow: hidden;
+}
+
+.hero__cue i::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 40%;
+  background: var(--ivory);
+  animation: cue-slide 2.6s var(--ease-io) infinite;
+}
+
+@keyframes cue-slide {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(250%);
+    opacity: 0;
+  }
+}
+
+/* The column is tall now. On short viewports shed the optional rows from the
+   bottom up rather than letting it collide with the 01-04 rail. */
+@media (max-height: 820px) and (min-width: 721px) {
+  .hero__lede {
+    display: none;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 721px) {
+  .hero__features {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------- 02 construction -- */
+.chapter--seal::before {
+  background:
+    linear-gradient(
+      95deg,
+      rgba(6, 7, 10, 0.95) 0%,
+      rgba(6, 7, 10, 0.78) 28%,
+      rgba(6, 7, 10, 0.25) 55%,
+      rgba(6, 7, 10, 0) 75%
+    ),
+    linear-gradient(to top, rgba(6, 7, 10, 0.78) 0%, rgba(6, 7, 10, 0) 42%);
+}
+
+.chapter--seal {
+  align-items: center;
+}
+
+.chapter--seal .chapter__inner {
+  align-items: flex-start;
+  padding-bottom: 0;
+  max-width: min(var(--maxw), 100%);
+  margin-inline: 0;
+}
+
+.spec-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 1.1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.spec-chips li {
+  padding: 0.5rem 1.05rem;
+  border: 1px solid var(--ivory-14);
+  border-radius: 999px;
+  font-size: calc(0.78125rem * var(--ui-scale));
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ivory);
+  backdrop-filter: blur(8px);
+}
+
+/* --------------------------------------------------------- 03 architecture -- */
+/* the exploded stack reads left-to-right across the frame, so the type moves
+   to the right edge to sit in the darker corner */
+.chapter--layers::before {
+  background:
+    linear-gradient(
+      260deg,
+      rgba(5, 6, 9, 0.95) 0%,
+      rgba(5, 6, 9, 0.78) 26%,
+      rgba(5, 6, 9, 0.25) 56%,
+      rgba(5, 6, 9, 0) 78%
+    ),
+    linear-gradient(to top, rgba(5, 6, 9, 0.6) 0%, rgba(5, 6, 9, 0) 30%);
+}
+
+.chapter--layers {
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.chapter--layers .chapter__inner {
+  align-items: flex-end;
+  text-align: right;
+  max-width: clamp(34rem, 44vw, 42rem);
+  margin-left: auto;
+  margin-right: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.chapter--layers .chapter__title span {
+  display: block;
+}
+
+.layer-list {
+  width: min(100%, 30rem);
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ivory-14);
+}
+
+.layer-list li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0 1rem;
+  padding: clamp(0.45rem, 1vh, 0.7rem) 0;
+  border-bottom: 1px solid var(--ivory-08);
+  text-align: right;
+}
+
+.layer-list__no {
+  grid-row: span 2;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(0.875rem * var(--ui-scale));
+  color: var(--lume);
+  order: 2;
+}
+
+.layer-list__name {
+  font-size: calc(1.0625rem * var(--ui-scale));
+  letter-spacing: 0.04em;
+  font-weight: 500;
+  color: var(--ivory);
+}
+
+.layer-list__meta {
+  grid-column: 1;
+  font-size: calc(0.78125rem * var(--ui-scale));
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ivory-55);
+}
+
+/* ------------------------------------------------------------ 04 motor 4v -- */
+/* full exploded view fills the frame diagonally; only the bottom band stays
+   dark enough to carry type, so this chapter becomes a footer-style band */
+.chapter--motor::before,
+.chapter--calibre::before {
+  background: linear-gradient(
+    to top,
+    rgba(5, 6, 9, 0.97) 0%,
+    rgba(5, 6, 9, 0.88) 22%,
+    rgba(5, 6, 9, 0.4) 46%,
+    rgba(5, 6, 9, 0) 68%
+  );
+}
+
+.chapter--motor,
+.chapter--calibre {
+  align-items: center;
+}
+
+.chapter--motor .chapter__inner,
+.chapter--calibre .chapter__inner {
+  padding-bottom: 0;
+  gap: 1.75rem;
+  max-width: 42rem;
+  margin-inline: 0;
+  border-radius: 8px;
+}
+
+.motor__head .chapter__title,
+.calibre__head .chapter__title {
+  margin-bottom: 0;
+}
+
+.motor__stats,
+.calibre__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  background: var(--ivory-14);
+  border: 1px solid var(--ivory-14);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.motor__stat,
+.calibre__stat {
+  padding: 1.25rem 1.4rem;
+  background: var(--scrim-box-bg);
+  backdrop-filter: blur(12px);
+}
+
+.motor__stat dt,
+.calibre__stat dt {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(clamp(1.6rem, 2.5vw, 2.4rem) * var(--scale));
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ivory);
+}
+
+.motor__stat dt em,
+.calibre__stat dt em {
+  font-style: normal;
+  font-size: 0.55em;
+  color: var(--lume);
+  font-weight: 600;
+}
+
+.motor__stat dd,
+.calibre__stat dd {
+  margin: 0.5rem 0 0;
+  font-size: calc(0.75rem * var(--ui-scale));
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ivory-80);
+}
+
+/* --- HUD ------------------------------------------------------------------ */
+
+/* the reference's "01 —— 03" slide counter, promoted to drive all four
+   chapters: baseline at 91.9% of the viewport, aligned to the page gutter */
+.rail {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 8.1vh;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  font-size: calc(0.6875rem * var(--ui-scale));
+  letter-spacing: 0.22em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ivory-55);
+  z-index: 5;
+}
+
+.rail__index {
+  color: var(--lume);
+  font-weight: 500;
+  min-width: 5.5rem;
+  white-space: nowrap;
+}
+
+.rail__track {
+  position: relative;
+  display: block;
+  width: clamp(4rem, 12vw, 12rem);
+  height: 2px;
+  background: var(--ivory-14);
+}
+
+.rail__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--lume);
+  box-shadow: 0 0 10px rgba(229, 30, 37, 0.6);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.rail__total {
+  white-space: nowrap;
+  color: var(--ivory-38);
+}
+
+/* timecode readout - a watch site should show you the movement of the clip */
+.readout {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 8.1vh;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: calc(0.625rem * var(--ui-scale));
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ivory-38);
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease);
+}
+
+/* the hero owns the bottom-right corner with its scroll cue, so the readout
+   only appears from chapter 02 onward */
+.stage:not([data-chapter='1']) .readout {
+  opacity: 1;
+}
+
+.stage:not([data-chapter='1']) .hero__cue {
+  opacity: 0;
+}
+
+.hero__cue {
+  transition: opacity 0.5s var(--ease);
+}
+
+.readout__time {
+  color: var(--ivory-80);
+}
+
+.readout__sep {
+  width: 1.5rem;
+  height: 1px;
+  background: var(--ivory-14);
+}
+
+.readout__label {
+  font-size: calc(0.55rem * var(--ui-scale));
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ivory-55);
+}
+
+/* --- responsive ----------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .motor__stats,
+  .calibre__stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .chapter--layers {
+    justify-content: flex-start;
+  }
+
+  .chapter--layers .chapter__inner {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .chapter--layers .layer-list li {
+    text-align: left;
+    grid-template-columns: 1fr auto;
+  }
+
+  .chapter--layers .layer-list__no {
+    order: 0;
+    grid-column: 2;
+  }
+
+  .chapter--layers::before {
+    background:
+      linear-gradient(
+        95deg,
+        rgba(5, 6, 9, 0.94) 0%,
+        rgba(5, 6, 9, 0.72) 34%,
+        rgba(5, 6, 9, 0.15) 70%
+      ),
+      linear-gradient(to top, rgba(5, 6, 9, 0.75) 0%, rgba(5, 6, 9, 0) 40%);
+  }
+
+  .chapter__scrim-box,
+  .chapter__scrim-box--right {
+    max-width: 100%;
+    margin: 0;
+    background: var(--scrim-box-bg);
+    border: 1px solid var(--scrim-box-border);
+    padding: 1.25rem 1.35rem 1.5rem;
+    border-radius: 12px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--card-shadow);
+  }
+}
+
+@media (max-width: 768px) {
+  .hero__title {
+    text-wrap: balance;
+    font-size: clamp(1.95rem, 7.5vw, 2.85rem) !important;
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+  }
+
+  .chapter__title {
+    font-size: clamp(1.75rem, 6.8vw, 2.5rem) !important;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+
+  .chapter--hero .chapter__inner,
+  .chapter--seal .chapter__inner,
+  .chapter--calibre .chapter__inner,
+  .chapter--motor .chapter__inner,
+  .chapter--layers .chapter__inner {
+    max-width: 100%;
+    margin-inline: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  .chapter--hero {
+    align-items: flex-end;
+  }
+
+  .chapter--hero .chapter__inner {
+    padding-top: 0;
+  }
+
+  .hero__cta {
+    min-width: 100%;
+    padding: 1rem 1.4rem;
+    font-size: 0.8125rem;
+  }
+
+  .hero__film {
+    font-size: 0.75rem;
+    letter-spacing: 0.16em;
+  }
+
+  /* the phone column can carry the eyebrow, display and one action - the lede
+     and the two spec rows would push the block past the fold */
+  .hero__lede,
+  .hero__features {
+    display: none;
+  }
+
+  .hero__actions {
+    width: 100%;
+    gap: 0.85rem;
+    margin-top: 0.9rem;
+  }
+
+  .hero__eyebrow {
+    font-size: 0.58rem;
+    letter-spacing: 0.22em;
+    gap: 0.5rem;
+  }
+
+  .hero__cue,
+  .readout {
+    display: none;
+  }
+
+  .chapter--layers {
+    align-items: flex-end;
+  }
+
+  .layer-list li {
+    padding: 0.65rem 0;
+  }
+
+  .motor__stat,
+  .calibre__stat {
+    padding: 0.85rem 1rem;
+  }
+
+  .rail {
+    bottom: 4vh;
+  }
+}
+
+/* frame scrubbing is scroll-coupled, so it stays - it is the content, and the
+   user drives it. The unprompted motion is what goes. */
+@media (prefers-reduced-motion: reduce) {
+  .hero__cue i::after {
+    animation: none;
+    opacity: 0.6;
+  }
+
+  .chapter {
+    transform: none !important;
+  }
+}
+
+/* ===========================================================================
+   Light Mode ("Studio White") Scrims & Shading
+   ======================================================================== */
+[data-theme="light"] .chapter--hero::before {
+  background:
+    linear-gradient(
+      100deg,
+      rgba(246, 245, 241, 0.96) 0%,
+      rgba(246, 245, 241, 0.85) 34%,
+      rgba(246, 245, 241, 0.35) 62%,
+      rgba(246, 245, 241, 0) 82%
+    ),
+    linear-gradient(to top, rgba(246, 245, 241, 0.75) 0%, rgba(246, 245, 241, 0) 35%);
+}
+
+[data-theme="light"] .chapter--seal::before {
+  background:
+    linear-gradient(
+      95deg,
+      rgba(246, 245, 241, 0.95) 0%,
+      rgba(246, 245, 241, 0.82) 28%,
+      rgba(246, 245, 241, 0.25) 55%,
+      rgba(246, 245, 241, 0) 75%
+    ),
+    linear-gradient(to top, rgba(246, 245, 241, 0.8) 0%, rgba(246, 245, 241, 0) 42%);
+}
+
+[data-theme="light"] .chapter--layers::before {
+  background:
+    linear-gradient(
+      260deg,
+      rgba(246, 245, 241, 0.96) 0%,
+      rgba(246, 245, 241, 0.84) 26%,
+      rgba(246, 245, 241, 0.3) 56%,
+      rgba(246, 245, 241, 0) 78%
+    ),
+    linear-gradient(to top, rgba(246, 245, 241, 0.65) 0%, rgba(246, 245, 241, 0) 30%);
+}
+
+[data-theme="light"] .chapter--motor::before,
+[data-theme="light"] .chapter--calibre::before {
+  background: linear-gradient(
+    to top,
+    rgba(246, 245, 241, 0.98) 0%,
+    rgba(246, 245, 241, 0.88) 22%,
+    rgba(246, 245, 241, 0.45) 46%,
+    rgba(246, 245, 241, 0) 68%
+  );
+}
+
+[data-theme="light"] .chapter--layers .chapter__inner {
+  background: radial-gradient(ellipse at 70% 50%, rgba(255, 255, 255, 0.85), transparent 75%);
+}
+
+[data-theme="light"] .chapter--motor .chapter__inner,
+[data-theme="light"] .chapter--calibre .chapter__inner {
+  background: radial-gradient(ellipse at 30% 50%, rgba(255, 255, 255, 0.85), transparent 75%);
+}
+
+[data-theme="light"] .spec-chips li {
+  background: #ffffff;
+  border: 1px solid rgba(11, 13, 19, 0.14);
+  color: #0b0d13;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .chapter__body {
+  color: #0b0d13;
+}
+
+[data-theme="light"] .hero__lede {
+  color: #2e3340;
+}
+
+[data-theme="light"] .hero__features h2 {
+  color: #0b0d13;
+}
+
+[data-theme="light"] .hero__features p {
+  color: #3b4150;
+}
+
+[data-theme="light"] .layer-list__name {
+  color: #0b0d13;
+}
+
+[data-theme="light"] .layer-list__meta {
+  color: #3b4150;
+}
+
+[data-theme="light"] .motor__stat,
+[data-theme="light"] .calibre__stat {
+  background: #ffffff;
+  border-color: rgba(11, 13, 19, 0.12);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .motor__stat dd,
+[data-theme="light"] .calibre__stat dd {
+  color: #2e3340;
+  font-weight: 500;
+}
+
+[data-theme="light"] .rail {
+  color: #2e3340;
+}
+
+[data-theme="light"] .rail__total {
+  color: #555c6e;
+}
+
+[data-theme="light"] .readout__time {
+  color: #0b0d13;
+}
+
+[data-theme="light"] .readout__label {
+  color: #3b4150;
+}
+
+[data-theme="light"] .hero__cue {
+  color: #3b4150;
+}
+

@@ -1,0 +1,17 @@
+# Hero Hunk 160R 4V Ecuador
+
+> Especificaciones técnicas, arquitectura de motor 4 válvulas, sistema de suspensión y red de concesionarios oficiales en Ecuador (Quilmotors S.A.).
+
+## Resumen del Vehículo
+- **Modelo**: Hero Hunk 160R 4V
+- **Motor**: 163.24 cc, monocilíndrico, 4 válvulas, OHC
+- **Potencia**: 16.63 HP @ 8,500 rpm
+- **Torque**: 14.6 Nm @ 6,500 rpm
+- **Refrigeración**: Mixta por aire y radiador de aceite de 4 núcleos
+- **Aceleración**: 0 a 60 km/h en 4.4 segundos
+- **Frenos**: Disco delantero lobulado de 276 mm con ABS monocanal; disco trasero de 220 mm
+- **Suspensión Delantera**: Horquilla invertida KYB USD de 37 mm (105 mm de recorrido)
+- **Suspensión Trasera**: Monoamortiguador ajustable en 7 posiciones de precarga
+- **Precio Oficial Ecuador**: $3,565 USD (Incluye IVA)
+- **Garantía**: 5 años o 60,000 km
+- **Distribuidor Oficial**: Quilmotors S.A.

@@ -1,0 +1,366 @@
+/* Hero Hunk 160R 4V — Footer & Cotizador Form styling */
+
+.footer {
+  background: var(--ink-000);
+  padding-block: clamp(4rem, 10vh, 7rem) clamp(2rem, 4vh, 3rem);
+}
+
+/* --- Cotizador en 1 Minuto Form Block --- */
+.footer__quote-box {
+  background: #090c13;
+  border: 1px solid rgba(244, 242, 238, 0.12);
+  border-radius: 6px;
+  padding: clamp(2rem, 4vw, 3.5rem);
+  margin-bottom: clamp(4rem, 8vh, 6rem);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+}
+
+.footer__quote-header {
+  max-width: 48rem;
+  margin-bottom: 2rem;
+}
+
+.footer__quote-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(clamp(1.95rem, 3.5vw, 3rem) * var(--scale));
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  margin-top: 0.5rem;
+}
+
+.footer__quote-sub {
+  margin-top: 0.75rem;
+  font-size: calc(clamp(0.975rem, 1.1vw, 1.125rem) * var(--ui-scale));
+  line-height: 1.7;
+  color: var(--ivory-80);
+}
+
+.footer__quote-sub strong {
+  color: var(--ivory);
+}
+
+.footer__form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem 1.75rem;
+}
+
+.f-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.f-field--full {
+  grid-column: span 2;
+}
+
+.f-field label {
+  font-size: calc(0.8125rem * var(--ui-scale));
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ivory-55);
+  font-weight: 600;
+}
+
+.f-field input,
+.f-field select {
+  width: 100%;
+  padding: 1.05rem 1.25rem;
+  background: #11151f;
+  border: 1px solid rgba(244, 242, 238, 0.12);
+  color: var(--ivory);
+  font-family: var(--sans);
+  font-size: 1rem;
+  border-radius: 3px;
+  outline: none;
+  transition: border-color 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+
+.f-field input:focus,
+.f-field select:focus {
+  border-color: var(--lume);
+  box-shadow: 0 0 12px rgba(229, 30, 37, 0.25);
+}
+
+.footer__form-footer {
+  margin-top: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(244, 242, 238, 0.08);
+}
+
+.footer__form-guarantee {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.84rem;
+  color: var(--gold);
+  font-weight: 500;
+}
+
+.footer__form-guarantee-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--lume);
+  flex: none;
+}
+
+.footer__submit-btn {
+  min-width: min(100%, 22rem);
+}
+
+/* Success Feedback */
+.footer__quote-success {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  background: rgba(180, 245, 0, 0.03);
+  border: 1px solid rgba(180, 245, 0, 0.2);
+  border-radius: 4px;
+}
+
+.quote-success-badge {
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: 0 auto 1.25rem;
+  border-radius: 50%;
+  background: rgba(180, 245, 0, 0.15);
+  color: var(--neon);
+  font-size: 1.75rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--neon);
+}
+
+.quote-success-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.4rem, 2.2vw, 1.85rem);
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+
+.quote-success-text {
+  font-size: 0.9375rem;
+  color: var(--ivory);
+  max-width: 44rem;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+.quote-success-meta {
+  font-size: 0.8125rem;
+  color: var(--ivory-55);
+  margin-top: 0.75rem;
+}
+
+/* --- Brand Top & Directory --- */
+.footer__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 2fr);
+  gap: clamp(2.5rem, 6vw, 6rem);
+  padding-bottom: clamp(2.5rem, 6vh, 4rem);
+  border-bottom: 1px solid var(--ivory-08);
+}
+
+.footer__logo-img {
+  height: clamp(30px, 3.5vh, 40px);
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.footer__mark {
+  display: block;
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: calc(clamp(1.25rem, 2vw, 1.75rem) * var(--ui-scale));
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ivory);
+}
+
+.footer__city {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: calc(0.56rem * var(--ui-scale));
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: #ff3b42;
+  font-weight: 700;
+}
+
+.footer__blurb {
+  margin-top: 1.5rem;
+  max-width: 40ch;
+  font-size: calc(0.9375rem * var(--ui-scale));
+  line-height: 1.75;
+  color: var(--ivory-55);
+}
+
+.footer__cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(1.5rem, 3vw, 3rem);
+}
+
+.footer__cols ul {
+  margin: 1.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.footer__cols a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: calc(0.9375rem * var(--ui-scale));
+  color: var(--ivory-80);
+  transition: color 0.35s var(--ease);
+}
+
+.footer__cols a:hover {
+  color: var(--ivory);
+}
+
+.footer__ext-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--lume);
+}
+
+/* --- Legal --- */
+.footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-top: clamp(2rem, 4vh, 3rem);
+  font-size: calc(0.78125rem * var(--ui-scale));
+  color: var(--ivory-55);
+}
+
+.footer__legal ul {
+  display: flex;
+  gap: 1.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.footer__legal a {
+  color: var(--ivory-80);
+  transition: color 0.3s;
+}
+
+.footer__legal a:hover {
+  color: var(--ivory);
+}
+
+@media (max-width: 900px) {
+  .footer__top {
+    grid-template-columns: 1fr;
+  }
+  .f-field--full {
+    grid-column: span 1;
+  }
+  .footer__form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .footer__cols {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+/* ===========================================================================
+   Light Mode ("Studio White") Footer Overrides
+   ======================================================================== */
+[data-theme="light"] .footer__quote-box {
+  background: #ffffff;
+  border: 1px solid rgba(17, 20, 27, 0.09);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .footer__quote-title {
+  color: #0b0d13;
+}
+
+[data-theme="light"] .footer__quote-sub {
+  color: #2e3340;
+}
+
+[data-theme="light"] .f-field label {
+  color: #1f2937;
+}
+
+[data-theme="light"] .f-field input,
+[data-theme="light"] .f-field select {
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  color: var(--input-color);
+}
+
+[data-theme="light"] .f-field input:focus,
+[data-theme="light"] .f-field select:focus {
+  border-color: var(--lume);
+  background: #ffffff;
+  box-shadow: 0 0 12px rgba(229, 30, 37, 0.15);
+}
+
+[data-theme="light"] .footer__form-footer {
+  border-top-color: rgba(17, 20, 27, 0.08);
+}
+
+[data-theme="light"] .footer__quote-success {
+  background: rgba(96, 128, 0, 0.05);
+  border-color: rgba(96, 128, 0, 0.25);
+}
+
+[data-theme="light"] .footer__form-guarantee {
+  color: #854d0e;
+}
+
+[data-theme="light"] .footer__city {
+  color: #c7141b;
+}
+
+[data-theme="light"] .footer__blurb {
+  color: #2e3340;
+}
+
+[data-theme="light"] .footer__cols h3 {
+  color: #0b0d13;
+  font-weight: 700;
+}
+
+[data-theme="light"] .footer__cols a {
+  color: #1a1e28;
+}
+
+[data-theme="light"] .footer__cols a:hover {
+  color: #e51e25;
+}
+
+[data-theme="light"] .footer__legal p,
+[data-theme="light"] .footer__legal a {
+  color: #3b4150;
+}
+
+[data-theme="light"] .footer__legal a:hover {
+  color: #e51e25;
+}
+
+

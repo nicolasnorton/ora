@@ -1,0 +1,77 @@
+/* Hero Hunk 160R 4V — Garantía & Respaldo Ecuador */
+
+.assurances {
+  background: var(--ink-000);
+  border-block: 1px solid var(--ivory-08);
+}
+
+.assurances__row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(1.5rem, 3vw, 3rem);
+  margin: 0;
+  padding-block: clamp(3.5rem, 8vh, 6rem);
+  list-style: none;
+}
+
+.assurances__row li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-inline: 0.5rem;
+}
+
+.assurances__icon {
+  width: calc(2.25rem * var(--ui-scale));
+  height: calc(2.25rem * var(--ui-scale));
+  color: var(--lume);
+  margin-bottom: 1.35rem;
+  transition: transform 0.4s var(--ease);
+}
+
+.assurances__row li:hover .assurances__icon {
+  transform: translateY(-2px) scale(1.08);
+}
+
+.assurances__label {
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: calc(0.8125rem * var(--ui-scale));
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ivory);
+}
+
+.assurances__copy {
+  margin-top: 0.85rem;
+  font-size: calc(0.9375rem * var(--ui-scale));
+  line-height: 1.7;
+  color: var(--ivory-55);
+  max-width: 32ch;
+}
+
+@media (max-width: 900px) {
+  .assurances__row {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2.5rem 1.25rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .assurances__row {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+/* ===========================================================================
+   Light Mode ("Studio White") Assurances Overrides
+   ======================================================================== */
+[data-theme="light"] .assurances__label {
+  color: #0b0d13;
+}
+
+[data-theme="light"] .assurances__copy {
+  color: #2e3340;
+}
