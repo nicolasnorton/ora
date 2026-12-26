@@ -62,7 +62,7 @@ export default function NewCollection() {
     return () => io.disconnect()
   }, [preloadArmed])
 
-  const drawCanvas = useCallback((settled = true) => {
+  const drawCanvas = useCallback(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -79,53 +79,36 @@ export default function NewCollection() {
 
     const frames = bitmapsRef.current
     const a = wrapAngle(angleRef.current)
-    const i0 = Math.floor(a) % TOTAL_360_FRAMES
-    const i1 = (i0 + 1) % TOTAL_360_FRAMES
-    const frac = a - Math.floor(a)
+    const targetIdx = ((Math.round(a) % TOTAL_360_FRAMES) + TOTAL_360_FRAMES) % TOTAL_360_FRAMES
 
     // Find nearest decoded frame if still loading
-    const findFrame = (idx) => {
-      if (frames[idx]) return frames[idx]
+    let img = frames[targetIdx]
+    if (!img) {
       for (let d = 1; d < TOTAL_360_FRAMES; d += 1) {
-        if (frames[(idx - d + TOTAL_360_FRAMES) % TOTAL_360_FRAMES]) {
-          return frames[(idx - d + TOTAL_360_FRAMES) % TOTAL_360_FRAMES]
+        const b = frames[(targetIdx - d + TOTAL_360_FRAMES) % TOTAL_360_FRAMES]
+        if (b) {
+          img = b
+          break
         }
-        if (frames[(idx + d) % TOTAL_360_FRAMES]) {
-          return frames[(idx + d) % TOTAL_360_FRAMES]
+        const f = frames[(targetIdx + d) % TOTAL_360_FRAMES]
+        if (f) {
+          img = f
+          break
         }
       }
-      return null
     }
-
-    const img0 = frames[i0]
-    const img1 = frames[i1]
-    const fallback = img0 || img1 || findFrame(i0)
-    if (!fallback) return
+    if (!img) return
 
     ctx.clearRect(0, 0, cw, ch)
-
-    const blit = (img, alpha) => {
-      const iw = img.width || 1080
-      const ih = img.height || 720
-      const scale = Math.min(cw / iw, ch / ih)
-      const w = iw * scale
-      const h = ih * scale
-      ctx.globalAlpha = alpha
-      ctx.drawImage(img, (cw - w) * 0.5, (ch - h) * 0.5, w, h)
-    }
-
-    // Smooth sub-frame crossfade only while rotating; razor-sharp snap when settled
-    if (!settled && img0 && img1 && frac > 0.03 && frac < 0.97) {
-      blit(img0, 1 - frac * 0.9)
-      blit(img1, frac)
-      ctx.globalAlpha = 1
-    } else {
-      const exact = frac >= 0.5 && img1 ? img1 : img0 || fallback
-      blit(exact, 1)
-    }
+    const iw = img.width || 1080
+    const ih = img.height || 720
+    const scale = Math.min(cw / iw, ch / ih)
+    const w = iw * scale
+    const h = ih * scale
+    ctx.drawImage(img, (cw - w) * 0.5, (ch - h) * 0.5, w, h)
 
     if (readoutRef.current) {
-      const num = ((Math.round(a) % TOTAL_360_FRAMES) + TOTAL_360_FRAMES) % TOTAL_360_FRAMES + 1
+      const num = targetIdx + 1
       const label = `Arrastra horizontalmente para girar 360° · Cuadro ${num} / ${TOTAL_360_FRAMES}`
       if (readoutRef.current.textContent !== label) {
         readoutRef.current.textContent = label

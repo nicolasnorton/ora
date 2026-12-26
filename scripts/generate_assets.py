@@ -502,17 +502,8 @@ def generate_hero_frame(frame_idx):
     if frame_idx < 60:
         p = frame_idx / 59.0
         rot_idx = (12.0 + p * 24.0) % 24.0
-        i1 = int(rot_idx) % 24
-        i2 = (i1 + 1) % 24
-        w_blend = rot_idx - math.floor(rot_idx)
-
-        im1 = _CACHE['turnaround'][i1]
-        im2 = _CACHE['turnaround'][i2]
-
-        arr1 = np.array(im1, dtype=np.float32)
-        arr2 = np.array(im2, dtype=np.float32)
-        blended_arr = (1.0 - w_blend) * arr1 + w_blend * arr2
-        bike_rgba = Image.fromarray(np.clip(blended_arr, 0, 255).astype(np.uint8))
+        i_clean = int(round(rot_idx)) % 24
+        bike_rgba = _CACHE['turnaround'][i_clean]
 
         c_shadow = _CACHE['contact_shadow']
         im.paste(c_shadow, (0, 0), c_shadow)

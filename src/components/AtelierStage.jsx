@@ -3,7 +3,7 @@ import {
   ATELIER_FRAMES,
   ATELIER_CHAPTER_FRAMES,
   useFrameSequence,
-  resolveFramePair,
+  resolveFrame,
 } from '../hooks/useFrameSequence'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { ArrowLong } from './icons.jsx'
@@ -75,10 +75,8 @@ export default function AtelierStage({ theme = 'dark' }) {
     let targetP = 0
     let currentP = 0
     let initialized = false
-    let lastKey = ''
+    let lastImg = null
     let needsRedraw = true
-
-    const isHardCut = (aIdx, bIdx) => aIdx <= 59 && bIdx >= 60
 
     const sizeCanvas = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -91,7 +89,10 @@ export default function AtelierStage({ theme = 'dark' }) {
       }
     }
 
-    const drawCover = (img, alpha) => {
+    const draw = (index) => {
+      const img = resolveFrame(framesRef.current, index)
+      if (!img) return false
+      if (img === lastImg && !needsRedraw) return true
       const cw = canvas.width
       const ch = canvas.height
       const isMobile = cw / ch < 1.1
@@ -100,39 +101,10 @@ export default function AtelierStage({ theme = 'dark' }) {
       const scale = Math.max(cw / img.width, ch / img.height)
       const w = img.width * scale
       const h = img.height * scale
-      ctx.globalAlpha = alpha
-      ctx.drawImage(img, (cw - w) * focusX, (ch - h) * focusY, w, h)
-    }
-
-    const draw = (floatIndex, settled) => {
-      const pair = resolveFramePair(framesRef.current, floatIndex)
-      if (!pair) return false
-      const { a, b, aIdx, bIdx, t } = pair
-      const canBlend =
-        !reduced &&
-        !settled &&
-        b &&
-        b !== a &&
-        bIdx - aIdx <= 2 &&
-        !isHardCut(aIdx, bIdx) &&
-        t > 0.02 &&
-        t < 0.98
-
-      const key = `${aIdx}:${canBlend ? `${bIdx}:${t.toFixed(2)}` : '0'}`
-      if (key === lastKey && !needsRedraw) return true
-
-      ctx.globalAlpha = 1
       ctx.fillStyle = theme === 'light' ? '#f6f5f1' : '#06070a'
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
-
-      if (canBlend) {
-        drawCover(a, 1)
-        drawCover(b, t)
-        ctx.globalAlpha = 1
-      } else {
-        drawCover(t >= 0.5 && b ? b : a, 1)
-      }
-      lastKey = key
+      ctx.fillRect(0, 0, cw, ch)
+      ctx.drawImage(img, (cw - w) * focusX, (ch - h) * focusY, w, h)
+      lastImg = img
       return true
     }
 
@@ -152,7 +124,7 @@ export default function AtelierStage({ theme = 'dark' }) {
         currentP = targetP
         initialized = true
       } else {
-        const alpha = 1 - Math.exp(-12 * dt)
+        const alpha = 1 - Math.exp(-14 * dt)
         currentP += (targetP - currentP) * alpha
       }
 
@@ -160,8 +132,11 @@ export default function AtelierStage({ theme = 'dark' }) {
       const settled = diff < 0.00025
       if (settled) currentP = targetP
 
-      const floatFrame = currentP * (ATELIER_FRAMES - 1)
-      const drew = draw(floatFrame, settled)
+      const frame = Math.min(
+        ATELIER_FRAMES - 1,
+        Math.round(currentP * (ATELIER_FRAMES - 1)),
+      )
+      const drew = draw(frame)
       if (drew) needsRedraw = false
 
       const scaled = currentP * CHAPTERS
@@ -202,7 +177,7 @@ export default function AtelierStage({ theme = 'dark' }) {
     const onResize = () => {
       sizeCanvas()
       needsRedraw = true
-      lastKey = ''
+      lastImg = null
       schedule()
     }
 

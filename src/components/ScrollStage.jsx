@@ -3,7 +3,7 @@ import {
   TOTAL_FRAMES,
   CHAPTER_FRAMES,
   FPS,
-  resolveFramePair,
+  resolveFrame,
 } from '../hooks/useFrameSequence'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import {
@@ -70,11 +70,8 @@ export default function ScrollStage({ framesRef, subscribe, started, theme = 'da
     let currentP = 0
     let initialized = false
     let lastChapter = -1
-    let lastKey = ''
+    let lastImg = null
     let needsRedraw = true
-
-    // Hard chapter transition cut (never crossfade across frame 179 -> 180)
-    const isHardCut = (aIdx, bIdx) => aIdx <= 179 && bIdx >= 180
 
     /* --- canvas sizing ---------------------------------------------------- */
     const sizeCanvas = () => {
@@ -88,7 +85,11 @@ export default function ScrollStage({ framesRef, subscribe, started, theme = 'da
       }
     }
 
-    const drawCover = (img, alpha) => {
+    /* --- razor-sharp single-frame cover-fit draw (zero ghosting) ---------- */
+    const draw = (index) => {
+      const img = resolveFrame(framesRef.current, index)
+      if (!img) return false
+      if (img === lastImg && !needsRedraw) return true
       const cw = canvas.width
       const ch = canvas.height
       const isMobile = cw / ch < 1.1
@@ -97,40 +98,10 @@ export default function ScrollStage({ framesRef, subscribe, started, theme = 'da
       const scale = Math.max(cw / img.width, ch / img.height)
       const w = img.width * scale
       const h = img.height * scale
-      ctx.globalAlpha = alpha
-      ctx.drawImage(img, (cw - w) * focusX, (ch - h) * focusY, w, h)
-    }
-
-    /* --- cover-fit draw with smooth sub-frame blending -------------------- */
-    const draw = (floatIndex, settled) => {
-      const pair = resolveFramePair(framesRef.current, floatIndex)
-      if (!pair) return false
-      const { a, b, aIdx, bIdx, t } = pair
-      const canBlend =
-        !reduced &&
-        !settled &&
-        b &&
-        b !== a &&
-        bIdx - aIdx <= 2 &&
-        !isHardCut(aIdx, bIdx) &&
-        t > 0.02 &&
-        t < 0.98
-
-      const key = `${aIdx}:${canBlend ? `${bIdx}:${t.toFixed(2)}` : '0'}`
-      if (key === lastKey && !needsRedraw) return true
-
-      ctx.globalAlpha = 1
       ctx.fillStyle = theme === 'light' ? '#f6f5f1' : '#06070a'
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
-
-      if (canBlend) {
-        drawCover(a, 1)
-        drawCover(b, t)
-        ctx.globalAlpha = 1
-      } else {
-        drawCover(t >= 0.5 && b ? b : a, 1)
-      }
-      lastKey = key
+      ctx.fillRect(0, 0, cw, ch)
+      ctx.drawImage(img, (cw - w) * focusX, (ch - h) * focusY, w, h)
+      lastImg = img
       return true
     }
 
@@ -152,7 +123,7 @@ export default function ScrollStage({ framesRef, subscribe, started, theme = 'da
         currentP = targetP
         initialized = true
       } else {
-        const alpha = 1 - Math.exp(-12 * dt)
+        const alpha = 1 - Math.exp(-14 * dt)
         currentP += (targetP - currentP) * alpha
       }
 
@@ -160,9 +131,11 @@ export default function ScrollStage({ framesRef, subscribe, started, theme = 'da
       const settled = diff < 0.00025
       if (settled) currentP = targetP
 
-      const floatFrame = currentP * (TOTAL_FRAMES - 1)
-      const frame = Math.min(TOTAL_FRAMES - 1, Math.round(floatFrame))
-      const drew = draw(floatFrame, settled)
+      const frame = Math.min(
+        TOTAL_FRAMES - 1,
+        Math.round(currentP * (TOTAL_FRAMES - 1)),
+      )
+      const drew = draw(frame)
       if (drew) needsRedraw = false
 
       // chapter visibility
@@ -243,7 +216,7 @@ export default function ScrollStage({ framesRef, subscribe, started, theme = 'da
     const onResize = () => {
       sizeCanvas()
       needsRedraw = true
-      lastKey = ''
+      lastImg = null
       schedule()
     }
 
