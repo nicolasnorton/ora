@@ -31,8 +31,10 @@ const COARSE_STRIDE = 4
 const COARSE_POOL_SIZE = 12
 const FILL_POOL_SIZE = 8
 
+const FRAME_VERSION = '2'
+
 export const frameUrl = (i, dir = 'frames') =>
-  `/${dir}/frame_${String(i).padStart(4, '0')}.webp`
+  `/${dir}/frame_${String(i).padStart(4, '0')}.webp?v=${FRAME_VERSION}`
 
 function loadImage(src) {
   return new Promise((resolve) => {
