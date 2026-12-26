@@ -45,7 +45,7 @@ const MOTOR_STATS = [
   { metric: 'accel', initial: '0.0s', unit: '', label: 'De 0 a 60 km/h' },
 ]
 
-export default function ScrollStage({ framesRef, started, theme = 'dark' }) {
+export default function ScrollStage({ framesRef, subscribe, started, theme = 'dark' }) {
   const reduced = usePrefersReducedMotion()
 
   const stageRef = useRef(null)
@@ -67,6 +67,8 @@ export default function ScrollStage({ framesRef, started, theme = 'dark' }) {
     let raf = 0
     let lastFrame = -1
     let lastChapter = -1
+    let lastProgress = -1
+    let lastImg = null
     let needsRedraw = true
 
     /* --- canvas sizing ---------------------------------------------------- */
@@ -85,6 +87,7 @@ export default function ScrollStage({ framesRef, started, theme = 'dark' }) {
     const draw = (index) => {
       const img = resolveFrame(framesRef.current, index)
       if (!img) return false
+      if (img === lastImg && !needsRedraw && index === lastFrame) return true
       const cw = canvas.width
       const ch = canvas.height
       // On narrow/portrait viewports bias horizontal crop toward bike (focusX 0.6)
@@ -98,12 +101,13 @@ export default function ScrollStage({ framesRef, started, theme = 'dark' }) {
       ctx.fillStyle = theme === 'light' ? '#f6f5f1' : '#06070a'
       ctx.fillRect(0, 0, cw, ch)
       ctx.drawImage(img, (cw - w) * focusX, (ch - h) * focusY, w, h)
+      lastImg = img
       return true
     }
 
-    /* --- the single scroll loop ------------------------------------------- */
+    /* --- event-driven scroll loop ----------------------------------------- */
     const render = () => {
-      raf = requestAnimationFrame(render)
+      raf = 0
 
       const travel = stage.offsetHeight - window.innerHeight
       const scrolled = clamp(-stage.getBoundingClientRect().top, 0, travel)
@@ -113,7 +117,8 @@ export default function ScrollStage({ framesRef, started, theme = 'dark' }) {
         TOTAL_FRAMES - 1,
         Math.round(p * (TOTAL_FRAMES - 1)),
       )
-      if (frame !== lastFrame || needsRedraw) {
+      const resolved = resolveFrame(framesRef.current, frame)
+      if (frame !== lastFrame || needsRedraw || (resolved && resolved !== lastImg)) {
         const drew = draw(frame)
         if (drew) {
           lastFrame = frame
@@ -121,6 +126,8 @@ export default function ScrollStage({ framesRef, started, theme = 'dark' }) {
         }
       }
 
+      if (p === lastProgress) return
+      lastProgress = p
 
       // chapter visibility
       const scaled = p * CHAPTERS
@@ -182,20 +189,31 @@ export default function ScrollStage({ framesRef, started, theme = 'dark' }) {
       }
     }
 
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(render)
+    }
+
     const onResize = () => {
       sizeCanvas()
       needsRedraw = true
+      lastProgress = -1
+      schedule()
     }
+
+    const unsub = subscribe ? subscribe(schedule) : null
 
     sizeCanvas()
-    window.addEventListener('resize', onResize)
-    raf = requestAnimationFrame(render)
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', onResize, { passive: true })
+    schedule()
 
     return () => {
-      cancelAnimationFrame(raf)
+      if (raf) cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', onResize)
+      if (unsub) unsub()
     }
-  }, [framesRef, reduced, theme])
+  }, [framesRef, subscribe, reduced, theme])
 
   // nudge a redraw once the curtain lifts or theme flips
   useEffect(() => {

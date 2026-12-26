@@ -153,7 +153,7 @@ export default function FeaturedTimepieces() {
     }
 
     const render = () => {
-      raf = requestAnimationFrame(render)
+      raf = 0
 
       if (isStatic()) {
         if (lastX !== null) clearTransforms()
@@ -185,13 +185,24 @@ export default function FeaturedTimepieces() {
       }
     }
 
-    const onChange = () => clearTransforms()
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(render)
+    }
+
+    const onChange = () => {
+      clearTransforms()
+      schedule()
+    }
     narrow.addEventListener('change', onChange)
-    raf = requestAnimationFrame(render)
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule, { passive: true })
+    schedule()
 
     return () => {
-      cancelAnimationFrame(raf)
+      if (raf) cancelAnimationFrame(raf)
       narrow.removeEventListener('change', onChange)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
     }
   }, [reduced])
 
@@ -241,7 +252,7 @@ export default function FeaturedTimepieces() {
                 style={{ cursor: 'pointer' }}
               >
                 <div className="p-card__plate">
-                  <img src={p.image} alt={p.brand + ' ' + p.model} loading="lazy" />
+                  <img src={p.image} alt={p.brand + ' ' + p.model} loading="lazy" decoding="async" />
                   <span className="p-card__index" aria-hidden="true">
                     {String(i + 1).padStart(2, '0')}
                   </span>

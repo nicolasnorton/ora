@@ -1,0 +1,32 @@
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/frames/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/frames-light/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/atelier/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/atelier-light/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/official/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/products/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/stills/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/favicon.svg
+  Cache-Control: public, max-age=604800
+
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate

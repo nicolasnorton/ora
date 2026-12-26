@@ -7,17 +7,56 @@ const TOTAL_360_FRAMES = 24
 export default function NewCollection() {
   const [viewMode, setViewMode] = useState('360') // '360' | 'neon' | 'rojo'
   const [currentFrame, setCurrentFrame] = useState(1)
+  const [preloadArmed, setPreloadArmed] = useState(false)
+  const sectionRef = useRef(null)
   const isDraggingRef = useRef(false)
   const startXRef = useRef(0)
   const startFrameRef = useRef(1)
 
-  // Preload 360 frames into browser cache
+  // Defer 360° sequence preload until the user scrolls near this section
   useEffect(() => {
-    for (let i = 1; i <= TOTAL_360_FRAMES; i += 1) {
-      const img = new Image()
-      img.src = `/official/360/Hunk160R4V(${i}).png`
+    const el = sectionRef.current
+    if (!el || preloadArmed) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setPreloadArmed(true)
+          io.disconnect()
+        }
+      },
+      { rootMargin: '120% 0px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [preloadArmed])
+
+  // Preload 360° lossless WebP frames with small concurrency pool (frame 1 first)
+  useEffect(() => {
+    if (!preloadArmed) return
+    let cancelled = false
+    const queue = Array.from({ length: TOTAL_360_FRAMES }, (_, idx) => idx + 1)
+    let cursor = 0
+    const POOL = 4
+    const loadOne = (i) =>
+      new Promise((resolve) => {
+        const img = new Image()
+        img.decoding = 'async'
+        img.onload = resolve
+        img.onerror = resolve
+        img.src = `/official/360/Hunk160R4V(${i}).webp`
+      })
+    const worker = async () => {
+      while (!cancelled && cursor < queue.length) {
+        const i = queue[cursor]
+        cursor += 1
+        await loadOne(i)
+      }
     }
-  }, [])
+    Array.from({ length: POOL }, worker)
+    return () => {
+      cancelled = true
+    }
+  }, [preloadArmed])
 
   const handlePointerDown = (e) => {
     if (viewMode !== '360') return
@@ -45,7 +84,7 @@ export default function NewCollection() {
   }
 
   return (
-    <section className="collection" id="collection">
+    <section className="collection" id="collection" ref={sectionRef}>
       {/* Interactive 360 & Color Configurator Media Stage */}
       <div className="collection__media" data-reveal>
         <div
@@ -61,10 +100,12 @@ export default function NewCollection() {
           {viewMode === '360' ? (
             <div className="collection__viewer-360">
               <img
-                src={`/official/360/Hunk160R4V(${currentFrame}).png`}
+                src={`/official/360/Hunk160R4V(${currentFrame}).webp`}
                 alt={`Hero Hunk 160R 4V vista interactiva 360 cuadro ${currentFrame}`}
                 className="collection__bike-img"
                 draggable={false}
+                loading="lazy"
+                decoding="async"
               />
               <div className="collection__drag-hint">
                 <Rotate360Glyph className="collection__drag-icon" />
@@ -146,6 +187,7 @@ export default function NewCollection() {
                 src="/stills/collection-a.webp"
                 alt="Tablero Invertido — Indicador de marcha y llamadas"
                 loading="lazy"
+                decoding="async"
               />
               <figcaption>Tablero Invertido — Indicador de marcha y llamadas</figcaption>
             </figure>
@@ -154,6 +196,7 @@ export default function NewCollection() {
                 src="/stills/collection-b.webp"
                 alt="Motor 4 Válvulas — 16.63 HP con radiador de aceite"
                 loading="lazy"
+                decoding="async"
               />
               <figcaption>Motor 4 Válvulas — 16.63 HP con radiador de aceite</figcaption>
             </figure>

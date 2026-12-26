@@ -15,8 +15,8 @@ export default function Preloader({ progress, ready, onDone }) {
     const lift = setTimeout(() => {
       setLifting(true)
       onDone?.()
-    }, 420)
-    const remove = setTimeout(() => setGone(true), 1600)
+    }, 100)
+    const remove = setTimeout(() => setGone(true), 1200)
     return () => {
       clearTimeout(lift)
       clearTimeout(remove)
@@ -51,7 +51,7 @@ export default function Preloader({ progress, ready, onDone }) {
       </div>
 
       <p className="preloader__note eyebrow">
-        Cargando 240 cuadros de ingeniería 4 Válvulas
+        Cargando experiencia 4 Válvulas
       </p>
     </div>
   )

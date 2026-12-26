@@ -1,16 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 /**
  * Loads an exported frame sequence into an array of decoded <img> elements so a
  * canvas can scrub through them at scroll speed.
  *
  * Loading happens in two passes:
- *   1. a coarse pass over every Nth frame, so the sequence becomes scrubbable
- *      (if chunky) almost immediately;
- *   2. a fill pass over everything else.
- * Both passes run through a small connection pool - firing every request at
- * once just queues them in the browser and delays the coarse pass we want
- * first.
+ *   1. a coarse keyframe pass over every Nth frame (with frame 0 pinned first),
+ *      which unlocks `ready` as soon as it finishes so the hero appears and is
+ *      immediately scrubbable with crisp keyframes;
+ *   2. a background fill pass over the remaining frames at lower concurrency,
+ *      notifying canvas subscribers via `subscribe` with zero React re-renders.
  *
  * Includes directory-level caching so switching themes (e.g. 'frames' <-> 'frames-light')
  * reuses already-decoded <img> objects with zero network delay and zero black-screen flashes.
@@ -28,8 +27,9 @@ export const CHAPTER_FRAMES = 60
 export const ATELIER_FRAMES = 120
 export const ATELIER_CHAPTER_FRAMES = 60
 
-const COARSE_STRIDE = 6
-const POOL_SIZE = 12
+const COARSE_STRIDE = 8
+const COARSE_POOL_SIZE = 10
+const FILL_POOL_SIZE = 6
 
 export const frameUrl = (i, dir = 'frames') =>
   `/${dir}/frame_${String(i).padStart(4, '0')}.webp`
@@ -52,8 +52,20 @@ export function useFrameSequence({
 } = {}) {
   const cacheRef = useRef({})
   const framesRef = useRef(new Array(total).fill(null))
+  const listenersRef = useRef(new Set())
   const [progress, setProgress] = useState(0)
   const [ready, setReady] = useState(false)
+
+  const subscribe = useCallback((fn) => {
+    listenersRef.current.add(fn)
+    return () => {
+      listenersRef.current.delete(fn)
+    }
+  }, [])
+
+  const notify = useCallback((index) => {
+    listenersRef.current.forEach((fn) => fn(index))
+  }, [])
 
   useEffect(() => {
     if (!enabled) return
@@ -65,23 +77,7 @@ export function useFrameSequence({
     const frames = cacheRef.current[dir]
     framesRef.current = frames
 
-    // Count already loaded frames
-    let settled = 0
-    for (let i = 0; i < total; i += 1) {
-      if (frames[i]) settled += 1
-    }
-
-    if (settled === total) {
-      Promise.resolve().then(() => {
-        if (!cancelled) {
-          setProgress(1)
-          setReady(true)
-        }
-      })
-      return
-    }
-
-    // Coarse pass first, then fill pass
+    // Build coarse pass (frame 0 always first) and remaining fill pass
     const coarse = []
     const fill = []
     for (let i = 0; i < total; i += 1) {
@@ -89,43 +85,73 @@ export function useFrameSequence({
         ;(i % COARSE_STRIDE === 0 ? coarse : fill).push(i)
       }
     }
-    const queue = [...coarse, ...fill]
 
-    if (queue.length === 0) {
+    const coarseTotal = Math.max(1, coarse.length)
+    let coarseSettled = 0
+
+    // Already have all coarse frames decoded (e.g., instant theme switch back)
+    if (coarse.length === 0) {
       Promise.resolve().then(() => {
         if (!cancelled) {
           setProgress(1)
           setReady(true)
+          notify(-1)
         }
       })
-      return
     }
 
-    let cursor = 0
-    const worker = async () => {
-      while (!cancelled && cursor < queue.length) {
-        const index = queue[cursor]
-        cursor += 1
-        const img = await loadImage(frameUrl(index, dir))
-        if (cancelled) return
-        frames[index] = img
-        settled += 1
-        setProgress(settled / total)
+    const runPool = async (queue, poolSize, onSettled) => {
+      if (queue.length === 0) return
+      let cursor = 0
+      const worker = async () => {
+        while (!cancelled && cursor < queue.length) {
+          const index = queue[cursor]
+          cursor += 1
+          const img = await loadImage(frameUrl(index, dir))
+          if (cancelled) return
+          frames[index] = img
+          notify(index)
+          if (onSettled) onSettled()
+        }
       }
+      await Promise.all(
+        Array.from({ length: Math.min(poolSize, queue.length) }, worker),
+      )
     }
 
-    Promise.all(Array.from({ length: POOL_SIZE }, worker)).then(() => {
-      if (!cancelled) {
+    ;(async () => {
+      // Phase 1: prioritize frame 0, then remaining coarse keyframes
+      if (coarse.length > 0) {
+        if (coarse[0] === 0) {
+          const first = coarse.shift()
+          const img = await loadImage(frameUrl(first, dir))
+          if (cancelled) return
+          frames[first] = img
+          notify(first)
+          coarseSettled += 1
+          setProgress(coarseSettled / coarseTotal)
+        }
+
+        await runPool(coarse, COARSE_POOL_SIZE, () => {
+          coarseSettled += 1
+          setProgress(coarseSettled / coarseTotal)
+        })
+
+        if (cancelled) return
+        setProgress(1)
         setReady(true)
       }
-    })
+
+      // Phase 2: stream remaining fill frames silently in the background
+      await runPool(fill, FILL_POOL_SIZE)
+    })()
 
     return () => {
       cancelled = true
     }
-  }, [dir, total, enabled])
+  }, [dir, total, enabled, notify])
 
-  return { framesRef, progress, ready }
+  return { framesRef, progress, ready, subscribe }
 }
 
 /**

@@ -61,6 +61,7 @@ export default function Maisons() {
                 src={p.image}
                 alt={p.title}
                 loading="lazy"
+                decoding="async"
               />
               <div className="m-card__scrim maisons__card-scrim" />
 

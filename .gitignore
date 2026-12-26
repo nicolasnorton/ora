@@ -41,6 +41,7 @@ __pycache__/
 # Unused/duplicate local assets (kept on disk, excluded from repo)
 /public/official/extracted_pdf_assets/
 /public/official/Hunk160R4V(*).png
+/public/official/360/*.png
 /public/products/*test*.png
 /public/products/*wheels*.png
 /public/products/*cutout*.png

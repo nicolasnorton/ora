@@ -24,7 +24,7 @@ export default function App() {
     return 'dark'
   })
 
-  const { framesRef, progress, ready } = useFrameSequence({
+  const { framesRef, progress, ready, subscribe } = useFrameSequence({
     dir: theme === 'light' ? 'frames-light' : 'frames',
   })
   const [started, setStarted] = useState(false)
@@ -92,7 +92,7 @@ export default function App() {
       <Navbar theme={theme} onToggleTheme={toggleTheme} />
 
       <main>
-        <ScrollStage framesRef={framesRef} started={started} theme={theme} />
+        <ScrollStage framesRef={framesRef} subscribe={subscribe} started={started} theme={theme} />
         <FeaturedTimepieces />
         <Marquee />
         <Maisons />
